@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Projektstyring efter PRINCE2: prototype til RUC Digital</title>
+<meta name="description" content="Prototype på et projektstyringssystem bygget på PRINCE2: business case, faser, tolerancer, risici, issues, kvalitet, rapporter og styregruppebeslutninger. Lavet af Kasper Bergstrøm.">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="author" content="Kasper Bergstrøm">
+<meta name="theme-color" content="#2C2C2C">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="burger" id="burger" aria-label="Menu"></button>
+    <a class="logo" href="#/overblik" aria-label="Til overblik">
+      <span class="logo-mark">P2</span>
+      <span class="logo-txt"><b>Projektstyring</b><span>PRINCE2 · prototype</span></span>
+    </a>
+    <button class="projsel" id="projsel" title="Skift projekt"></button>
+    <button class="search-btn" id="searchbtn"></button>
+    <div class="top-right">
+      <label class="role"><span>Rolle</span>
+        <select id="role" aria-label="Aktiv rolle"></select>
+      </label>
+      <button class="iconbtn" id="bell" aria-label="Notifikationer"></button>
+      <div class="me" id="me" title="Bruger">KB</div>
+    </div>
+  </header>
+  <nav class="side" id="side"></nav>
+  <main class="main" id="main"><div class="page" id="page"></div></main>
+  <footer class="statusbar" id="statusbar"></footer>
+</div>
+<script src="core.js"></script>
+<script src="views.js"></script>
+<script src="views2.js"></script>
+<script src="demo.js"></script>
+<script>App.start();</script>
+</body>
+</html>
