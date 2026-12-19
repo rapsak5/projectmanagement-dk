@@ -364,3 +364,58 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
   .doc{box-shadow:none;padding:0;max-width:none}
   .doc .edit{border:0;padding:0;background:none}
 }
+
+/* ---------- v2: visuelt overblik, AI og eksport ---------- */
+.why{background:none;border:0;color:var(--ink-3);cursor:pointer;padding:0 0 0 8px;vertical-align:middle}
+.why:hover{color:var(--green-d)}
+.why .ic{width:20px;height:20px}
+.ph .sub{display:none}
+.ph.show-sub .sub{display:block}
+.hero-st{display:flex;align-items:center;gap:20px;padding:22px 26px;color:#fff;margin-bottom:16px;flex-wrap:wrap}
+.hero-ic{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.hero-ic .ic{width:30px;height:30px;stroke-width:2.2}
+.hero-t{flex:1;min-width:240px}
+.hero-t .lbl{font:600 11px var(--f-b);letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.hero-t h2{font-size:26px;font-weight:700;margin-top:4px;line-height:1.15}
+.hero-a{display:flex;gap:8px;flex-wrap:wrap}
+.hero-a .btn{height:44px}
+.hero-a .btn.pri{background:#fff;color:var(--ink);border-color:#fff}
+.hero-a .btn.out{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.ov-top{grid-template-columns:1.25fr 1fr;align-items:stretch}
+.rings{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ringbox{display:grid;justify-items:center;gap:4px;text-decoration:none;color:inherit;padding:6px;border-radius:6px}
+.ringbox:hover{background:var(--bg)}
+.ring{position:relative;width:118px;display:grid;justify-items:center;gap:6px}
+.ring svg{width:118px;height:118px}
+.ring circle{transition:stroke-dasharray .6s}
+.ring-c{position:absolute;top:0;left:0;width:118px;height:118px;display:grid;place-content:center;text-align:center}
+.ring-c b{font:700 24px/1 var(--f-h)}
+.ring-c small{font-size:11px;color:var(--ink-3);margin-top:3px}
+.ring-l{display:flex;gap:6px;align-items:center;font-weight:700;font-family:var(--f-h);font-size:15px}
+.ring-s{font-size:12px;color:var(--ink-2);text-align:center}
+.ai-card{border-top:4px solid var(--green);display:flex;flex-direction:column}
+.ai-badge{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#2D9B74,#0E4D3B);color:#fff;font:700 11px var(--f-m);padding:4px 8px}
+.ai-badge .ic{width:13px;height:13px;color:#fff;stroke-width:2.4}
+.ai-list{display:grid;gap:6px;flex:1}
+.ai-it{display:flex;gap:12px;align-items:center;padding:9px 10px;text-decoration:none;color:var(--ink);background:#F7F7F7;border-left:4px solid var(--ink-3)}
+.ai-it:hover{background:#EFF7F3}
+.ai-it>span:nth-child(2){flex:1}
+.ai-it.g{border-left-color:var(--g)}.ai-it.a{border-left-color:var(--a)}.ai-it.r{border-left-color:var(--r)}.ai-it.b{border-left-color:var(--b)}
+.ai-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--g-soft);color:#17684B}
+.ai-it.a .ai-ic{background:var(--a-soft);color:#8A6100}.ai-it.r .ai-ic{background:var(--r-soft);color:#9B2F1B}
+.ai-ic .ic{width:16px;height:16px}
+.ai-it>.ic{color:var(--ink-3);width:16px}
+.ai-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.ai-foot .small{margin-left:auto}
+.exp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.exp{display:grid;gap:6px;justify-items:start;text-align:left;padding:18px;border:2px solid var(--line);background:#fff;cursor:pointer;font:inherit;position:relative}
+.exp:hover{border-color:var(--green);background:#F6FBF9}
+.exp-ic{width:48px;height:48px;display:grid;place-items:center;color:#fff;margin-bottom:6px}
+.exp-ic .ic{width:24px;height:24px}
+.exp b{font:600 17px var(--f-h)}
+.exp-f{font:700 11px var(--f-m);letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase}
+.exp.busy{opacity:.55;pointer-events:none}
+.exp.busy::after{content:"Arbejder…";position:absolute;top:14px;right:14px;font:600 11px var(--f-m);color:var(--green-d)}
+@media (max-width:1200px){.ov-top{grid-template-columns:1fr}}
+@media (max-width:900px){.rings{grid-template-columns:1fr 1fr}.exp-grid{grid-template-columns:1fr 1fr}.hero-t h2{font-size:21px}.hero-a{width:100%}}
+@media (max-width:560px){.exp-grid{grid-template-columns:1fr}.ring,.ring svg,.ring-c{width:100px}.ring svg,.ring-c{height:100px}}

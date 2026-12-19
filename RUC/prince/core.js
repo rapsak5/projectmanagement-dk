@@ -224,6 +224,7 @@ App.renderShell = () => {
   const nn = App.notifications(p).length;
   $('#bell').innerHTML = ic('bell') + (nn ? `<span class="dot">${nn}</span>` : '');
   $('#burger').innerHTML = ic('menu');
+  $('#expbtn').innerHTML = ic('download');
   const rs = $('#role'); rs.innerHTML = App.VIEWAS.map(([k,l]) => `<option value="${k}"${S.role===k?' selected':''}>${l}</option>`).join('');
   $('#me').textContent = (S.user||'KB').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
   App.renderStatus();
@@ -261,7 +262,7 @@ App.views = {};
 App.header = (o) => {
   const p = App.P();
   return `<div class="ph"><div><div class="crumb">${p ? esc(p.name) + ' ' + ic('chev') : ''}${o.proc ? `<span class="pchip">${o.proc}</span>` : ''}</div>
-    <h1>${o.title}</h1>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}</div>
+    <h1>${o.title}${o.sub ? `<button class="why" title="Hvad er det?" aria-label="Forklaring" onclick="this.closest('.ph').classList.toggle('show-sub')">${ic('info')}</button>` : ''}</h1>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}</div>
     <div class="acts">${o.acts || ''}</div></div>`;
 };
 App.guide = html => `<div class="pguide">${ic('info','')} ${html}</div>`;
@@ -452,6 +453,7 @@ App.start = () => {
   $('#projsel').onclick = App.openProjects;
   $('#searchbtn').onclick = App.openSearch;
   $('#bell').onclick = e => { e.stopPropagation(); App.openNotif(); };
+  $('#expbtn').onclick = () => App.openExport();
   $('#burger').onclick = () => document.body.classList.toggle('nav-open');
   $('#role').onchange = e => { S.role = e.target.value; App.save(); App.toast('Du ser nu systemet som ' + App.roleLabel(), 'users'); App.render(); };
   document.addEventListener('keydown', e => {

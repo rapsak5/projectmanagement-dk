@@ -187,13 +187,14 @@ V.styregruppe = (el, r, p) => {
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="sg_adbtn" ${can?'':'disabled'}>${ic('arrowr')}Giv retning</button>${p.phase !== 'closed' ? `<button class="btn danger" id="sg_kill" ${can?'':'disabled'}>${ic('stop')}Luk projektet før tid</button>` : ''}</div></div>
       </div>
     </div>
+    <div class="sec">${App.aiCard(p, true)}</div>
     <div class="sec"><h2>Beslutningslog</h2>${p.decisions.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="nosort">Dato</th><th class="nosort">Beslutning</th><th class="nosort">Udfald</th><th class="nosort">Bemærkning</th><th class="nosort">Af</th></tr></thead><tbody>${p.decisions.map(d => `<tr style="cursor:default"><td class="small mono">${fds(d.date)}</td><td class="t">${esc(d.l)}</td><td>${d.k === 'adhoc' ? '<span class="pill b">Retning</span>' : d.approved ? '<span class="pill g">Godkendt</span>' : '<span class="pill r">Sendt tilbage</span>'}</td><td class="small">${nl(d.comment||'')}</td><td class="small">${esc(d.by||'')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Ingen beslutninger endnu.</div>'}</div>`;
   const ro = $('#sg_role', el); if(ro) ro.onclick = () => { App.state().role = 'executive'; App.save(); App.toast('Du ser nu systemet som Executive', 'users'); App.render(); };
   const ok = $('#sg_ok', el); if(ok) ok.onclick = () => App.decide(true, $('#sg_c').value.trim());
   const no = $('#sg_no', el); if(no) no.onclick = () => { const c = $('#sg_c').value.trim(); if(!c){ App.toast('Skriv en begrundelse, når du sender tilbage', 'alert'); $('#sg_c').focus(); return; } App.decide(false, c); };
   $('#sg_adbtn', el).onclick = () => { const t = $('#sg_adhoc').value.trim(); if(!t) return; p.decisions.unshift({id:uid(), date:today(), k:'adhoc', l:'Ad hoc-retning', approved:true, comment:t, by:(App.personByRole(p,'executive')||{}).name || 'Executive'}); App.log('Styregruppen gav ad hoc-retning'); App.save(); App.toast('Retningen er registreret'); App.render(); };
   const kill = $('#sg_kill', el); if(kill) kill.onclick = () => App.confirm('Luk projektet før tid?', 'Projektet afsluttes for tidligt. Projektlederen skal stadig lave en slutrapport og overdrage det, der er nyttigt.', () => { p.requested = null; p.phase = 'cp'; p.decisions.unshift({id:uid(), date:today(), k:'premature', l:'Projektet lukkes før tid', approved:true, comment:'', by:(App.personByRole(p,'executive')||{}).name || 'Executive'}); App.log('Styregruppen besluttede at lukke projektet før tid'); App.save(); App.render(); }, 'Luk projektet');
-  bindActs(el);
+  bindActs(el); App.bindAi(el, p);
 };
 const boardHint = k => ({
   initiering:'<b>Tjek:</b> Er projektbeskrivelsen klar, og er der et realistisk grundlag i den overordnede business case? Er planen for initieringen rimelig?',
@@ -218,7 +219,7 @@ V.fremdrift = (el, r, p) => {
   if(r.id){ const x = p.reports.find(y => y.id === r.id); if(x) return reportView(el, x, p); }
   const s = App.activeStage(p), sh = App.stageHealth(p, s), h = App.health(p);
   el.innerHTML = App.header({title:'Tolerancer og rapporter', proc:'Praksis · Fremdrift', sub:'Ledelse ved undtagelse: så længe prognoserne er inden for tolerancerne, rapporterer projektlederen med fremdriftsrapporter. Ellers udløses en undtagelsesrapport.',
-      acts:`<button class="btn pri" id="rp_new">${ic('plus')}Ny rapport</button>`}) +
+      acts:`<button class="btn" id="rp_exp">${ic('download')}Eksportér</button><button class="btn pri" id="rp_new">${ic('plus')}Ny rapport</button>`}) +
     App.exceptionBanner(p).replace('<a class="btn pri" href="#/fremdrift">Til fremdrift</a>', `<button class="btn pri" id="ex_rep">${ic('alert')}Lav undtagelsesrapport</button>`) +
     `<div class="cards c2" style="align-items:start">
       <div class="card"><div class="card-h">${ic('calendar')}<h3>Aktiv fase${s ? ': ' + esc(s.name) : ''}</h3>${s ? `<a class="more" href="#/planer/${s.id}">Faseplan ${ic('chev')}</a>` : ''}</div>
@@ -237,6 +238,7 @@ V.fremdrift = (el, r, p) => {
     </div>
     <div class="sec"><h2>Rapporter</h2>${p.reports.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="nosort">Ref</th><th class="nosort">Rapport</th><th class="nosort">Fase</th><th class="nosort">Dato</th><th class="nosort">Fra og til</th></tr></thead><tbody>${p.reports.slice().sort((a,b) => (b.date+b.ref).localeCompare(a.date+a.ref)).map(x => `<tr data-r="${x.id}"><td class="ref">${esc(x.ref)}</td><td class="t">${ic(RT[x.type].i)} ${esc(x.title)}<span class="sub">${RT[x.type].en}</span></td><td>${esc(stageName(p, x.stageId))}</td><td class="small mono">${fds(x.date)}</td><td class="small">${RT[x.type].who}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Ingen rapporter endnu. Rapporterne bygges automatisk ud fra registrene, og du tilføjer selv vurderingerne.</div>'}</div>`;
   $('#rp_new').onclick = () => App.newReportDialog();
+  $('#rp_exp').onclick = () => App.openExport();
   const exr = $('#ex_rep', el); if(exr) exr.onclick = () => App.createReport('exception');
   $$('tr[data-r]', el).forEach(tr => tr.onclick = () => App.go('#/fremdrift/' + tr.dataset.r));
   const ok = $('#fc_ok', el); if(ok) ok.onclick = () => { const f = $('#fc'); ['actual','forecast','forecastEnd','progress'].forEach(k => { const v = f.elements[k].value; s[k] = (k === 'forecastEnd') ? v : (v === '' ? '' : num(v)); }); App.log(`Prognose for ${s.name} opdateret`); App.save(); App.toast('Prognosen er opdateret'); App.render(); };
@@ -272,7 +274,7 @@ const buildReport = (type, p, o) => {
   const status = App.exceptions(p).length ? 'Fasen er uden for tolerance, og der udarbejdes en undtagelsesrapport.' : (sh.time && sh.time.rag === 'a') || (sh.cost && sh.cost.rag === 'a') ? 'Fasen er inden for tolerance, men tæt på grænsen. Projektlederen følger det tæt.' : 'Fasen forløber efter planen og inden for tolerancerne.';
   if(type === 'highlight'){
     sec.push(['Periode', `<p>${fd(from)} til ${fd(today())}${s ? ' · fase ' + (i+1) + ': ' + esc(s.name) : ''}</p>`]);
-    ed.push(['summary', 'Samlet status', status]);
+    { const br = App.brief(p); ed.push(['summary', 'Samlet status', br.head + '\n' + br.items.map(x => '• ' + x.t).join('\n')]); }
     sec.push(['Tolerancestatus', tolTable(p)]);
     sec.push(['Produkter færdige i perioden', tbl(['Ref','Produkt','Status','Planlagt'], prodRows(inStage.filter(x => x.status === 'Godkendt')))]);
     sec.push(['Produkter i næste periode', tbl(['Ref','Produkt','Status','Planlagt'], prodRows(inStage.filter(x => x.status !== 'Godkendt')))]);
@@ -349,11 +351,13 @@ const reportView = (el, x, p) => {
   const edBlock = ([k, h]) => `<h3>${esc(h)}</h3><div class="edit" contenteditable="true" data-e="${k}">${nl(x.texts[k]||'')}</div>`;
   const first = x.ed.slice(0, 1), rest = x.ed.slice(1);
   el.innerHTML = `<div class="ph noprint"><div><div class="crumb"><a href="#/fremdrift">Fremdrift</a> ${ic('chev')} ${esc(x.ref)}</div><h1>${esc(RTx.l)}</h1><div class="sub">Tal og tabeller er fastfrosset ${fd(x.date)}. De stiplede felter kan redigeres direkte og gemmes automatisk.</div></div>
-      <div class="acts"><a class="btn" href="#/fremdrift">${ic('arrowl')}Tilbage</a><button class="btn danger" id="r_del">${ic('trash')}Slet</button><button class="btn pri" onclick="window.print()">${ic('print')}Udskriv eller gem som PDF</button></div></div>
+      <div class="acts"><a class="btn" href="#/fremdrift">${ic('arrowl')}Tilbage</a><button class="btn danger" id="r_del">${ic('trash')}Slet</button><button class="btn" id="r_ai">${ic('star')}Spørg Claude</button><button class="btn" id="r_doc">${ic('doc')}Word</button><button class="btn pri" onclick="window.print()">${ic('print')}PDF</button></div></div>
     <article class="doc"><div class="doc-head"><span class="logo-mark" style="width:42px;height:42px">P2</span><div><b style="font:700 13px var(--f-b);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)">${esc(RTx.en)}</b><h2>${esc(x.title)}</h2></div></div>
       <div class="meta"><span><b>Projekt:</b> ${esc(p.name)} (${esc(p.code||'')})</span><span><b>Ref:</b> ${esc(x.ref)}</span><span><b>Dato:</b> ${fd(x.date)}</span><span><b>Udarbejdet af:</b> ${esc(x.author||'')}</span><span><b>Til:</b> ${esc(RTx.who)}</span></div>
       ${first.map(edBlock).join('')}${x.snap}${rest.map(edBlock).join('')}</article>`;
   $$('[data-e]', el).forEach(d => { let t; d.oninput = () => { clearTimeout(t); t = setTimeout(() => { x.texts[d.dataset.e] = d.innerText; App.save(); }, 400); }; });
+  $('#r_doc').onclick = () => App.exportDocx(App.reportHtml(x, p), `${x.ref} ${RTx.l} ${x.date}.docx`).catch(e => App.toast('Eksporten fejlede: ' + e.message, 'alert'));
+  $('#r_ai').onclick = () => App.askClaude('Du er erfaren PRINCE2-projektleder. Læs rapporten nedenfor og giv mig: 1) et resumé i tre sætninger til styregruppen, 2) hvad der mangler eller er uklart, 3) forslag til bedre formuleringer. Skriv på dansk, kort og uden tankestreger.\n\n' + $('.doc', el).innerText.slice(0, 6500));
   $('#r_del').onclick = () => App.confirm('Slet rapport?', `${esc(x.ref)} ${esc(x.title)} slettes.`, () => { p.reports = p.reports.filter(y => y !== x); App.log('Slettede rapport ' + x.ref); App.save(); App.go('#/fremdrift'); }, 'Slet');
 };
 

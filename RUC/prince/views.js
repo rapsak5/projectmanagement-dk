@@ -297,18 +297,10 @@ V.overblik = (el, r, p) => {
   const iss = p.issues.filter(x => !['Lukket','Afvist'].includes(x.status));
   const wpc = ['Autoriseret','I gang','Leveret','Accepteret'].map(st => [st, p.wps.filter(w => w.status === st && (!s || w.stageId === s.id)).length]);
   const upQ = p.quality.filter(q => !q.result || q.result === 'Planlagt').sort((a,b) => (a.planned||'').localeCompare(b.planned||'')).slice(0,4);
-  const pend = App.pendingDecision(p);
   el.innerHTML = App.header({title:'Kontrolpanel', proc:ph.code + ' · ' + ph.l, sub:`${esc(p.code||'')} · ${p.unit ? esc(p.unit) + ' · ' : ''}${fd(p.stages[0] && p.stages[0].start)} til ${fd(end)}`,
-      acts:`<a class="btn" href="#/proces">${ic('flow')}Procesmodel</a><a class="btn pri" href="#/fremdrift">${ic('report')}Ny fremdriftsrapport</a>`}) +
-    exceptionBanner(p) +
-    (pend ? `<div class="banner g">${ic('landmark')}<div><b>Afventer styregruppen: ${esc(pend.l)}</b><br>${esc(pend.s)}</div><a class="btn" href="#/styregruppe">Åbn</a></div>` : '') +
-    `<div class="card" style="margin-bottom:16px"><div class="card-h">${ic('calendar')}<h3>Faser</h3><a class="more" href="#/planer">Tidsplan ${ic('chev')}</a></div>${p.stages.length ? stageTimeline(p) : '<div class="empty">Ingen faser planlagt.</div>'}</div>
-    <div class="cards c4">
-      <div class="card deepcard kpi"><span class="lbl">Aktiv fase</span><span class="val">${s ? (p.stages.indexOf(s)+1) + '<small> / ' + p.stages.length + '</small>' : '·'}</span><span class="foot">${s ? esc(s.name) + ' · ' + (s.progress||0) + ' % færdig' : ph.l}</span></div>
-      <div class="card kpi"><span class="lbl">Produkter godkendt</span><span class="val">${pct} %</span><div class="bar"><i style="width:${pct}%"></i></div><span class="foot">${done} af ${prods.length} specialistprodukter</span></div>
-      <div class="card kpi"><span class="lbl">Økonomi</span><span class="val">${tkr(F).replace(' t.kr.','')}<small> t.kr. prognose</small></span><div class="bar ${F > B*1.0001 ? (F > B*(1+num(p.tol.costPct)/100) ? 'r':'a') : ''}"><i style="width:${B ? Math.min(100, A/B*100) : 0}%"></i></div><span class="foot">Forbrugt ${tkr(A)} af budget ${tkr(B)}</span></div>
-      <div class="card kpi"><span class="lbl">Tid tilbage</span><span class="val">${left == null ? '·' : left + '<small> dage</small>'}</span><span class="foot">Planlagt afslutning ${fd(end)}</span></div>
-    </div>
+      acts:`<button class="btn" id="ov_exp">${ic('download')}Eksportér</button>`}) +
+    App.heroCard(p) +
+    `<div class="cards ov-top"><div class="card">${App.ringsRow(p)}<div style="margin-top:18px">${p.stages.length ? stageTimeline(p) : ''}</div></div>${App.aiCard(p)}</div>
     <div class="sec"><div class="card"><div class="card-h">${ic('target')}<h3>Tolerancer${s ? ' · fase ' + (p.stages.indexOf(s)+1) : ''}</h3><a class="more" href="#/fremdrift">Detaljer ${ic('chev')}</a></div>${tolTiles(p, h)}</div></div>
     <div class="sec cards c3">
       <div class="card"><div class="card-h">${ic('alert')}<h3>Største risici</h3><a class="more" href="#/risici">Alle ${ic('chev')}</a></div>${risks.length ? `<div class="list">${risks.map(x => `<a class="li" href="#/risici/${x.id}" style="text-decoration:none;color:inherit"><span class="ref">${x.ref}</span><div class="grow"><b>${esc(x.title)}</b><div class="small muted">${esc(x.owner||'Ingen ejer')} · ${esc(x.response||'')}</div></div><span class="pill ${scoreCls(App.riskScore(x))}">${App.riskScore(x)}</span></a>`).join('')}</div>` : '<div class="empty">Ingen aktive risici.</div>'}</div>
@@ -322,6 +314,8 @@ V.overblik = (el, r, p) => {
       <div class="card"><div class="card-h">${ic('shield')}<h3>Kommende kvalitetskontroller</h3><a class="more" href="#/kvalitet">Register ${ic('chev')}</a></div>${upQ.length ? `<div class="list">${upQ.map(q => `<a class="li" href="#/kvalitet/${q.id}" style="text-decoration:none;color:inherit"><span class="ref">${q.ref}</span><div class="grow"><b>${esc((p.products.find(x => x.id === q.productId)||{}).title||'')}</b><div class="small muted">${esc(q.method)} · ${esc(q.reviewer||'')}</div></div><span class="${q.planned < today() ? 'pill r' : 'small mono'}">${fds(q.planned)}</span></a>`).join('')}</div>` : '<div class="empty">Ingen planlagte kontroller.</div>'}</div>
       <div class="card"><div class="card-h">${ic('clock')}<h3>Seneste aktivitet</h3></div>${p.activity.length ? `<div class="act">${p.activity.slice(0,8).map(a => `<time>${App.timeAgo(a.ts)}</time><span>${esc(a.text)} <span class="muted">· ${esc(a.by||'')}</span></span>`).join('')}</div>` : '<div class="empty">Ingen aktivitet endnu.</div>'}</div>
     </div>`;
+  $('#ov_exp', el).onclick = () => App.openExport();
+  App.bindAi(el, p);
 };
 
 /* ================= projektgrundlag (PID) ================= */
