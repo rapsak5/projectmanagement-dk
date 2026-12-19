@@ -227,10 +227,16 @@ App.diagram = (p, o = {}) => {
         : `<text class="nd-t sm" text-anchor="middle">${tspans(lines, x, above ? q.t - 9 - (lines.length-1)*13.5 : q.b + 15, 13.5)}</text>`;
       }
     }
-    if(o.issues && o.issues[n.id]) g += `<g class="iss ${o.issues[n.id]}"><circle cx="${q.r-2}" cy="${q.t+2}" r="8"/><text x="${q.r-2}" y="${q.t+6}" text-anchor="middle">!</text></g>`;
+    if(o.issues && o.issues[n.id]) g += `<g class="iss ${o.issues[n.id].lvl}" data-tip-t="${esc(o.issues[n.id].txt)}" data-tip="${esc(o.issues[n.id].why)}"><circle cx="${q.r-2}" cy="${q.t+2}" r="8"/><text x="${q.r-2}" y="${q.t+6}" text-anchor="middle">!</text></g>`;
     if(o.order && o.order[n.id]) g += `<g class="ordr"><circle cx="${q.l+2}" cy="${q.t+2}" r="10"/><text x="${q.l+2}" y="${q.t+6}" text-anchor="middle">${o.order[n.id]}</text></g>`;
     if(o.sel === n.id) g += `<rect x="${q.l-6}" y="${q.t-6}" width="${t.w+12}" height="${t.h+12}" class="selbox"/>`;
-    nd.push(`<g class="${cls.join(' ')}" data-n="${n.id}">${g}</g>`);
+    let tip = '';
+    if(o.tips && n.type !== 'and'){
+      const ln = (p.lanes.find(l => l.id === n.lane) || {}).name || '';
+      const l1 = [n.type === 'note' ? '' : ln, n.dur ? n.dur + ' ' + App.UNITS[n.unit || 'min'] : '', n.system].filter(Boolean).join(' · ');
+      tip = ` data-tip-t="${esc(n.name || T[n.type].plain)}" data-tip="${esc([App.tname(n.type), l1, n.desc].filter(Boolean).join('\n'))}"`;
+    }
+    nd.push(`<g class="${cls.join(' ')}" data-n="${n.id}"${tip}>${g}</g>`);
   });
   s += `<g class="nodes">${nd.join('')}</g>`;
   s += `<g class="labels">${lbl.join('')}</g>`;
@@ -328,10 +334,10 @@ App.check = p => {
   if(!p.owner) add('i', 'Processen har ingen ejer.', 'Skriv, hvem der har ansvaret for, at processen virker og bliver opdateret.', null, 'meta');
   if(!p.purpose) add('i', 'Processen har intet formål.', 'Én sætning om, hvorfor processen findes, hjælper nye kolleger.', null, 'meta');
   if(seq.filter(n => n.type === 'task').length > 25) add('i', 'Processen er stor.', 'Over 25 opgaver er svært at overskue. Overvej at dele den op i delprocesser.', null);
-  const rank = {e:0, w:1, i:2}; out.sort((a, b) => rank[a.lvl] - rank[b.lvl]);
+  const rank = {e:0, w:1, i:2}, late = x => /aldrig nå|kan ikke nås/.test(x.txt) ? 1 : 0; out.sort((a, b) => rank[a.lvl] - rank[b.lvl] || late(a) - late(b));
   return out;
 };
-App.issueMap = p => { const m = {}; App.check(p).forEach(x => { if(x.id && x.lvl !== 'i' && (!m[x.id] || x.lvl === 'e')) m[x.id] = x.lvl; }); return m; };
+App.issueMap = p => { const m = {}; App.check(p).forEach(x => { if(x.id && x.lvl !== 'i' && !m[x.id]) m[x.id] = {lvl:x.lvl, txt:x.txt, why:x.why}; }); return m; };
 
 /* ---------------- auto-layout ---------------- */
 App.layout = p => {

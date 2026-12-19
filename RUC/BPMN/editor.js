@@ -4,7 +4,7 @@
 const App = window.App;
 const {$, $$, esc, ic} = App;
 const T = App.T, K = App.K;
-const E = App.E = {sel:null, views:{}, hist:{}, drag:null};
+const E = App.E = {sel:null, views:{}, hist:{}, drag:null, open:{}};
 const snap10 = v => Math.round(v / 10) * 10;
 
 /* ---------------- fortryd ---------------- */
@@ -87,21 +87,22 @@ const draw = () => {
   vp.innerHTML = App.diagram(p, o).body;
   applyView();
 };
-const refresh = full => { issues = App.issueMap(P()); draw(); if(full) props(); bar(); };
+const refresh = full => { issues = App.issueMap(P()); draw(); if(full) props(); bar(); App.renderShell(); };
 
 /* ---------------- tegnebræt ---------------- */
 App.titles.tegn = 'Tegnebræt';
 App.views.tegn = (page, r, p) => {
   const focus = E.focus && App.node(p, E.focus) ? E.focus : null; E.focus = null;
   E.sel = focus ? {k:'n', id:focus} : null;
-  const pal = App.TORDER.map(t => `<div class="pal-i" data-t="${t}" title="${esc(T[t].help)}"><span class="pal-ic">${palIcon(t)}</span><span class="pal-l"><b>${T[t].plain}</b>${App.S().terms ? `<small>${T[t].bpmn}</small>` : ''}</span></div>`).join('');
+  const pal = App.TORDER.map(t => `<div class="pal-i" data-t="${t}" data-tip-t="${esc(T[t].plain + ' · ' + T[t].bpmn)}" data-tip="${esc(T[t].help)}">${palIcon(t)}<b>${T[t].plain}</b></div>`).join('');
+  const coach = `<div class="coach-i">${palIcon('task')}<b>Træk ind</b></div>${ic('chev')}<div class="coach-i">${ic('arrowr')}<b>Forbind</b></div>${ic('chev')}<div class="coach-i">${ic('edit')}<b>Dobbeltklik = skriv</b></div><button class="btn sm pri" id="edhelpok">${ic('check')}OK</button>`;
   page.innerHTML = `<div class="ed">
     <div class="ed-bar" id="edbar"></div>
     <div class="ed-body">
-      <aside class="ed-pal"><h6>Træk ind <span class="hide-m">eller klik</span></h6>${pal}<div class="pal-tip hide-m">${ic('info')}<span>Klik på et element for at sætte det ind efter det valgte. Dobbeltklik på tegnebrættet for en ny opgave.</span></div></aside>
+      <aside class="ed-pal">${pal}</aside>
       <div class="ed-canvas" id="cv"><svg id="esvg" class="bp ed-svg" xmlns="http://www.w3.org/2000/svg"><g id="vp"></g></svg>
-        <div class="ed-zoom"><button class="btn sm" id="zo" title="Zoom ud">${ic('minus')}</button><span id="zv" class="mono">100%</span><button class="btn sm" id="zi" title="Zoom ind">${ic('plus')}</button><button class="btn sm" id="zf" title="Tilpas til skærmen">${ic('fit')}</button></div>
-        <div class="ed-help" id="edhelp"${App.S().edHelpSeen ? ' hidden' : ''}><b>Sådan tegner du</b><ol><li>Træk et symbol fra venstre ind i en bane.</li><li>Vælg et element og brug knapperne ved siden af det til at sætte næste trin ind.</li><li>Træk i pilen ${ic('arrowr')} for at forbinde to elementer.</li><li>Dobbeltklik for at skrive tekst.</li></ol><button class="btn sm pri" id="edhelpok">Forstået</button></div>
+        <div class="ed-zoom"><button class="btn sm" id="zo" data-tip="Zoom ud">${ic('minus')}</button><span id="zv" class="mono">100%</span><button class="btn sm" id="zi" data-tip="Zoom ind">${ic('plus')}</button><button class="btn sm" id="zf" data-tip="Tilpas til skærmen">${ic('fit')}</button><button class="btn sm" id="zh" data-tip="Sådan tegner du">${ic('help')}</button></div>
+        <div class="coach" id="edhelp"${App.S().edHelpSeen ? ' hidden' : ''}>${coach}</div>
       </div>
       <aside class="ed-props" id="props"></aside>
     </div></div>`;
@@ -112,6 +113,7 @@ App.views.tegn = (page, r, p) => {
   requestAnimationFrame(() => { if(view().fit || focus) fit(); else applyView();
     if(focus){ const q = App.pos(p, App.node(p, focus), App.geo(p)), v = view(), rc = cv.getBoundingClientRect(); v.k = Math.max(v.k, 0.9); v.x = rc.width/2 - q.x * v.k - 120; v.y = rc.height/2 - q.y * v.k; applyView(); } });
   $('#edhelpok').onclick = () => { App.S().edHelpSeen = true; App.save(true); $('#edhelp').hidden = true; };
+  $('#zh').onclick = () => { $('#edhelp').hidden = !$('#edhelp').hidden; };
   App.leave = () => { document.removeEventListener('keydown', onKey); svg = vp = cv = null; };
   document.addEventListener('keydown', onKey);
 };
@@ -134,20 +136,15 @@ const palIcon = t => {
 /* ---------------- værktøjslinje ---------------- */
 const bar = () => {
   const p = P(), b = $('#edbar'); if(!b) return;
-  const c = App.check(p), e = c.filter(x => x.lvl === 'e').length, w = c.filter(x => x.lvl === 'w').length, h = H(p);
-  b.innerHTML = `<div class="ed-title"><input class="ed-name" id="pname" value="${esc(p.name)}" aria-label="Processens navn"><span class="pill ${p.status==='Godkendt'?'g':p.status==='Til godkendelse'?'a':''}">${esc(p.status)} · v${esc(p.version)}</span></div>
+  const h = H(p);
+  b.innerHTML = `<div class="ed-title">${ic('pen')}<input class="ed-name" id="pname" value="${esc(p.name)}" aria-label="Processens navn"></div>
     <div class="ed-tools">
-      <button class="btn sm" id="bu" title="Fortryd (Ctrl+Z)"${h.u.length?'':' disabled'}>${ic('undo')}<span class="hide-m">Fortryd</span></button>
-      <button class="btn sm" id="br" title="Gentag (Ctrl+Y)"${h.r.length?'':' disabled'}>${ic('redo')}</button>
-      <span class="sep"></span>
-      <button class="btn sm" id="blay" title="Placér alle elementer pænt automatisk">${ic('magic')}<span class="hide-m">Ryd op</span></button>
-      <button class="btn sm ${e?'danger':w?'':'okb'}" id="bchk" title="Tjek processen">${ic(e?'alert':'shield')}<span>${e ? e + ' fejl' : w ? w + ' råd' : 'Klar'}</span></button>
-      <button class="btn sm" id="bplay">${ic('play')}<span class="hide-m">Afspil</span></button>
-      <button class="btn sm pri" id="bexp">${ic('download')}<span class="hide-m">Del</span></button>
+      <button class="btn sm icb" id="bu" data-tip="Fortryd (Ctrl+Z)"${h.u.length?'':' disabled'}>${ic('undo')}</button>
+      <button class="btn sm icb" id="br" data-tip="Gentag (Ctrl+Y)"${h.r.length?'':' disabled'}>${ic('redo')}</button>
+      <button class="btn sm" id="blay" data-tip="Placér alle elementer pænt automatisk">${ic('magic')}<span>Ryd op</span></button>
     </div>`;
   $('#bu').onclick = undo; $('#br').onclick = redo;
-  $('#blay').onclick = () => { App.snap(p); App.layout(p); App.save(); refresh(true); fit(); App.toast('Ryddet op. Fortryd med Ctrl+Z, hvis du foretrak det før', 'magic'); };
-  $('#bchk').onclick = () => App.go('#/tjek'); $('#bplay').onclick = () => App.go('#/afspil'); $('#bexp').onclick = () => App.go('#/eksport');
+  $('#blay').onclick = () => { App.snap(p); App.layout(p); App.save(); refresh(true); fit(); App.toast('Ryddet op. Fortryd med Ctrl+Z', 'magic'); };
   const pn = $('#pname'); pn.onfocus = () => App.snap(p); pn.oninput = () => { p.name = pn.value; App.save(); draw(); App.renderShell(); };
 };
 
@@ -164,8 +161,8 @@ const bind = () => {
   $('#zf').onclick = fit;
   /* palette: træk eller klik */
   $$('.pal-i').forEach(el => el.addEventListener('pointerdown', e => {
-    e.preventDefault(); const t = el.dataset.t; const sx = e.clientX, sy = e.clientY; let ghost = null;
-    const mv = ev => { if(!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6){ ghost = document.createElement('div'); ghost.className = 'pal-ghost'; ghost.innerHTML = palIcon(t) + `<span>${T[t].plain}</span>`; document.body.appendChild(ghost); }
+    e.preventDefault(); App.hideTip(); const t = el.dataset.t; const sx = e.clientX, sy = e.clientY; let ghost = null;
+    const mv = ev => { if(!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6){ ghost = document.createElement('div'); ghost.className = 'pal-ghost'; ghost.innerHTML = palIcon(t); document.body.appendChild(ghost); }
       if(ghost){ ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; } };
     const upf = ev => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', upf);
       if(ghost){ ghost.remove(); const r = svg.getBoundingClientRect(); if(ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom){ const [wx, wy] = toWorld(ev); addAt(t, wx, wy); } }
@@ -282,26 +279,24 @@ const inline = id => {
 /* ---------------- egenskabspanel ---------------- */
 const fld = (label, inner, hint) => `<label class="f">${label}${hint ? `<span class="hint">${hint}</span>` : ''}${inner}</label>`;
 const opt = (v, l, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`;
+const det = (k, icon, title, inner) => `<details class="pp-d" data-d="${k}"${E.open[k] ? ' open' : ''}><summary>${ic(icon)}<span>${title}</span>${ic('chevd', 'chv')}</summary><div class="pp-dd">${inner}</div></details>`;
 const props = () => {
   const el = $('#props'); if(!el) return; const p = P();
   $('.ed') && $('.ed').classList.toggle('has-sel', !!E.sel);
-  if(!E.sel){ el.innerHTML = procProps(p); wireProc(el, p); return; }
-  if(E.sel.k === 'f'){ const f = p.flows.find(f => f.id === E.sel.id); if(!f){ E.sel = null; return props(); } el.innerHTML = flowProps(p, f); wireFlow(el, p, f); return; }
-  const n = node(E.sel.id); if(!n){ E.sel = null; return props(); }
-  el.innerHTML = nodeProps(p, n); wireNode(el, p, n);
+  if(!E.sel){ el.innerHTML = procProps(p); wireProc(el, p); }
+  else if(E.sel.k === 'f'){ const f = p.flows.find(f => f.id === E.sel.id); if(!f){ E.sel = null; return props(); } el.innerHTML = flowProps(p, f); wireFlow(el, p, f); }
+  else { const n = node(E.sel.id); if(!n){ E.sel = null; return props(); } el.innerHTML = nodeProps(p, n); wireNode(el, p, n); }
+  $$('details[data-d]', el).forEach(d => d.ontoggle = () => { E.open[d.dataset.d] = d.open; });
 };
-const head = (icon, title, sub) => `<div class="pp-h">${icon}<div><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="btn ghost sm pp-x" data-desel title="Luk">${ic('x')}</button></div>`;
-const procProps = p => `${head(ic('flow'), 'Processen', 'Klik på et element for at redigere det')}
+const head = (icon, title, tip, x) => `<div class="pp-h">${icon}<b>${title}</b>${tip ? App.tip(tip) : ''}${x === false ? '' : `<button class="btn ghost sm pp-x" data-desel data-tip="Luk">${ic('x')}</button>`}</div>`;
+const procProps = p => `${head(`<span class="pp-ic g">${ic('flow')}</span>`, 'Processen', 'Klik på et element i diagrammet for at redigere det.', false)}
   <div class="pp-b">
     ${fld('Navn', `<input class="in" data-p="name" value="${esc(p.name)}">`)}
-    ${fld('Ejer', `<input class="in" data-p="owner" value="${esc(p.owner)}" placeholder="Hvem har ansvaret?">`)}
-    ${fld('Formål', `<textarea class="in" rows="2" data-p="purpose" placeholder="Hvorfor findes processen?">${esc(p.purpose)}</textarea>`)}
-    <div class="pp-sec"><h6>Roller (baner)</h6>
-      ${p.lanes.map((l, i) => `<div class="lane-row"><input class="in" data-lname="${l.id}" value="${esc(l.name)}" aria-label="Rollens navn"><button class="btn ghost sm" data-lup="${l.id}" title="Flyt op"${i?'':' disabled'}>${ic('chevu')}</button><button class="btn ghost sm" data-ldn="${l.id}" title="Flyt ned"${i<p.lanes.length-1?'':' disabled'}>${ic('chevd')}</button><button class="btn ghost sm" data-ldel="${l.id}" title="Slet rollen">${ic('trash')}</button></div>
-        <div class="lane-h"><span>Højde</span><button class="btn ghost sm" data-lh="${l.id}" data-d="-30">${ic('minus')}</button><button class="btn ghost sm" data-lh="${l.id}" data-d="30">${ic('plus')}</button><span class="muted small">${p.nodes.filter(n => n.lane === l.id).length} elementer</span></div>`).join('')}
-      <button class="btn sm" id="ladd">${ic('plus')}Tilføj rolle</button>
+    <div class="pp-sec"><h6>${ic('users')}Roller ${App.tip('Hver rolle er en bane i diagrammet. Skriv en funktion, ikke en person: "Studievejleder", ikke "Mette".')}</h6>
+      ${p.lanes.map((l, i) => `<div class="lane-row"><input class="in" data-lname="${l.id}" value="${esc(l.name)}" aria-label="Rollens navn"><button class="btn ghost sm" data-lup="${l.id}" data-tip="Flyt op"${i?'':' disabled'}>${ic('chevu')}</button><button class="btn ghost sm" data-ldn="${l.id}" data-tip="Flyt ned"${i<p.lanes.length-1?'':' disabled'}>${ic('chevd')}</button><button class="btn ghost sm" data-ldel="${l.id}" data-tip="Slet rollen">${ic('trash')}</button></div>`).join('')}
+      <button class="btn sm" id="ladd">${ic('plus')}Rolle</button>
     </div>
-    ${App.guideBox('<b>Tip:</b> En rolle er en funktion, ikke en person. Skriv "Studievejleder", ikke "Mette".')}
+    ${det('om', 'info', 'Ejer og formål', fld('Ejer', `<input class="in" data-p="owner" value="${esc(p.owner)}" placeholder="Hvem har ansvaret?">`) + fld('Formål', `<textarea class="in" rows="2" data-p="purpose" placeholder="Hvorfor findes processen?">${esc(p.purpose)}</textarea>`))}
   </div>`;
 const wireProc = (el, p) => {
   $$('[data-p]', el).forEach(i => { i.onfocus = () => App.snap(p); i.oninput = () => { p[i.dataset.p] = i.value; App.save(); if(i.dataset.p === 'name'){ draw(); const pn = $('#pname'); if(pn) pn.value = p.name; App.renderShell(); } }; });
@@ -309,7 +304,6 @@ const wireProc = (el, p) => {
   const mv = (id, d) => { App.snap(p); const i = p.lanes.findIndex(l => l.id === id); const j = i + d; [p.lanes[i], p.lanes[j]] = [p.lanes[j], p.lanes[i]]; App.save(); refresh(true); };
   $$('[data-lup]', el).forEach(b => b.onclick = () => mv(b.dataset.lup, -1));
   $$('[data-ldn]', el).forEach(b => b.onclick = () => mv(b.dataset.ldn, 1));
-  $$('[data-lh]', el).forEach(b => b.onclick = () => { App.snap(p); const l = p.lanes.find(l => l.id === b.dataset.lh); l.h = Math.max(110, App.geo(p).L[l.id].h + +b.dataset.d); App.save(); draw(); });
   $$('[data-ldel]', el).forEach(b => b.onclick = () => {
     const l = p.lanes.find(l => l.id === b.dataset.ldel), cnt = p.nodes.filter(n => n.lane === l.id).length;
     if(p.lanes.length === 1) return App.toast('Der skal være mindst én rolle', 'info');
@@ -317,62 +311,57 @@ const wireProc = (el, p) => {
     cnt ? App.confirm('Slet rollen?', `"${esc(l.name)}" har ${cnt} elementer. De flyttes til "${esc(p.lanes.find(x => x !== l).name)}".`, go, 'Slet rollen') : go();
   });
   $('#ladd', el).onclick = () => { App.snap(p); const l = App.newLane('Ny rolle'); p.lanes.push(l); App.save(); refresh(true); setTimeout(() => { const i = $(`[data-lname="${l.id}"]`); if(i){ i.focus(); i.select(); } }, 20); };
-  $$('[data-desel]', el).forEach(b => b.remove());
 };
 const typeSwitch = n => {
-  const grp = T[n.type].grp; const types = App.TORDER.filter(t => T[t].grp === grp || (grp === 'ev' && T[t].grp === 'ev'));
+  const grp = T[n.type].grp; const types = App.TORDER.filter(t => T[t].grp === grp);
   if(types.length < 2) return '';
-  return fld('Type', `<select class="in" data-type>${types.map(t => opt(t, App.tname(t), n.type)).join('')}</select>`);
+  return `<div class="tsw">${types.map(t => `<button class="tsw-b${t === n.type ? ' on' : ''}" data-type="${t}" data-tip="${esc(App.tname(t))}">${palIcon(t)}</button>`).join('')}</div>`;
 };
 const nodeProps = (p, n) => {
   const t = T[n.type]; const lanes = p.lanes.map(l => opt(l.id, l.name, n.lane)).join('');
   let h = head(`<span class="pp-ic">${palIcon(n.type)}</span>`, App.tname(n.type), t.help) + '<div class="pp-b">';
   h += typeSwitch(n);
-  const nl = n.type === 'xor' ? 'Spørgsmål' : n.type === 'note' ? 'Tekst' : n.type === 'start' ? 'Hvad sætter processen i gang?' : n.type === 'end' ? 'Hvordan er det endt?' : 'Navn';
+  const nl = n.type === 'xor' ? 'Spørgsmål' : n.type === 'note' ? 'Tekst' : n.type === 'start' ? 'Hvad sætter i gang?' : n.type === 'end' ? 'Hvordan ender det?' : 'Navn';
   h += fld(nl, n.type === 'note' ? `<textarea class="in" rows="3" data-k="name">${esc(n.name)}</textarea>` : `<input class="in" data-k="name" value="${esc(n.name)}" placeholder="${n.type==='xor'?'Fx Er ansøgningen komplet?':n.type==='task'?'Fx Vurdér ansøgning':''}">`);
   if(n.type !== 'note') h += fld('Hvem?', `<select class="in" data-k="lane">${lanes}</select>`);
-  if(n.type === 'task') h += fld('Slags opgave', `<select class="in" data-k="kind">${Object.entries(K).map(([k, v]) => opt(k, App.S().terms ? `${v.plain} · ${v.bpmn}` : v.plain, n.kind)).join('')}</select>`);
-  if(n.type === 'start') h += fld('Hvordan starter den?', `<select class="in" data-k="kind">${Object.entries(App.SK).map(([k, v]) => opt(k, v, n.kind)).join('')}</select>`);
-  if(n.type === 'end') h += fld('Sker der noget til sidst?', `<select class="in" data-k="kind">${Object.entries(App.EK).map(([k, v]) => opt(k, v, n.kind)).join('')}</select>`);
-  if(n.type === 'sub') h += fld('Link til en anden proces', `<select class="in" data-k="link"><option value="">Ingen</option>${App.S().procs.filter(x => x.id !== p.id).map(x => opt(x.id, x.name, n.link)).join('')}</select>`, 'Dobbeltklik på delprocessen for at åbne den');
-  if(['task','sub'].includes(n.type)){
-    h += `<div class="grid2">${fld('Tidsforbrug', `<input class="in" type="number" min="0" step="any" data-k="dur" value="${esc(n.dur)}" placeholder="0">`)}${fld('Enhed', `<select class="in" data-k="unit">${Object.entries(App.UNITS).map(([k, v]) => opt(k, v, n.unit)).join('')}</select>`)}</div>`;
-    h += fld('IT-system', `<input class="in" data-k="system" value="${esc(n.system)}" placeholder="Fx Workzone, STADS">`);
-  }
-  if(n.type !== 'note') h += fld('Beskrivelse', `<textarea class="in" rows="3" data-k="desc" placeholder="Hvad skal man vide for at gøre det rigtigt?">${esc(n.desc)}</textarea>`);
-  if(['task','sub'].includes(n.type)){
-    h += `<div class="pp-sec"><h6>Ansvar (RACI)</h6><p class="muted small" style="margin:0 0 8px">Rollen i banen <b>udfører</b> opgaven. Her kan du tilføje, hvem der godkender, høres og orienteres.</p>
-      ${fld('Godkender', `<select class="in" data-raci="a"><option value="">Ingen</option>${p.lanes.map(l => opt(l.id, l.name, n.raci.a)).join('')}</select>`)}
-      <div class="raci-cb"><span>Høres</span>${p.lanes.map(l => `<label><input type="checkbox" data-rc="c" value="${l.id}"${n.raci.c.includes(l.id)?' checked':''}>${esc(l.name)}</label>`).join('')}</div>
-      <div class="raci-cb"><span>Orienteres</span>${p.lanes.map(l => `<label><input type="checkbox" data-rc="i" value="${l.id}"${n.raci.i.includes(l.id)?' checked':''}>${esc(l.name)}</label>`).join('')}</div></div>`;
-  }
   const outs = App.flowsFrom(p, n.id);
-  if(n.type === 'xor' && outs.length) h += `<div class="pp-sec"><h6>Svar på pilene</h6>${outs.map(f => `<div class="out-row"><input class="in" data-fl="${f.id}" value="${esc(f.label)}" placeholder="Fx Ja"><span class="muted small">${ic('arrowr')} ${esc((node(f.to)||{}).name || T[(node(f.to)||{}).type||'task'].plain)}</span></div>`).join('')}</div>`;
-  if(!['end','doc','note'].includes(n.type)) h += `<div class="pp-sec"><h6>Sæt ind efter</h6><div class="quick">${['task','xor','and','timer','end'].map(t => `<button class="btn sm" data-add="${t}">${palIcon(t)}${T[t].plain}</button>`).join('')}</div></div>`;
-  h += `<div class="pp-foot"><button class="btn sm danger" data-del>${ic('trash')}Slet</button><span class="muted small">Slet med Delete-tasten</span></div></div>`;
+  if(n.type === 'xor' && outs.length) h += `<div class="pp-sec"><h6>${ic('arrowr')}Svar på pilene</h6>${outs.map(f => `<div class="out-row"><input class="in" data-fl="${f.id}" value="${esc(f.label)}" placeholder="Fx Ja"><span class="muted small">${ic('arrowr')} ${esc((node(f.to)||{}).name || T[(node(f.to)||{}).type||'task'].plain)}</span></div>`).join('')}</div>`;
+  if(n.type === 'task') h += fld('Slags', `<select class="in" data-k="kind">${Object.entries(K).map(([k, v]) => opt(k, App.S().terms ? `${v.plain} · ${v.bpmn}` : v.plain, n.kind)).join('')}</select>`);
+  if(n.type === 'start') h += fld('Udløser', `<select class="in" data-k="kind">${Object.entries(App.SK).map(([k, v]) => opt(k, v, n.kind)).join('')}</select>`);
+  if(n.type === 'end') h += fld('Til sidst', `<select class="in" data-k="kind">${Object.entries(App.EK).map(([k, v]) => opt(k, v, n.kind)).join('')}</select>`);
+  if(n.type === 'sub') h += fld('Link til proces', `<select class="in" data-k="link"><option value="">Ingen</option>${App.S().procs.filter(x => x.id !== p.id).map(x => opt(x.id, x.name, n.link)).join('')}</select>`);
+  if(!['end','doc','note'].includes(n.type)) h += `<div class="pp-sec"><h6>${ic('plus')}Sæt ind efter</h6><div class="quick">${['task','xor','and','timer','end'].map(t => `<button class="tsw-b" data-add="${t}" data-tip="${esc(T[t].plain)}">${palIcon(t)}</button>`).join('')}</div></div>`;
+  if(['task','sub'].includes(n.type)){
+    h += det('det', 'clock', 'Tid, system og beskrivelse', `<div class="grid2">${fld('Tid', `<input class="in" type="number" min="0" step="any" data-k="dur" value="${esc(n.dur)}" placeholder="0">`)}${fld('Enhed', `<select class="in" data-k="unit">${Object.entries(App.UNITS).map(([k, v]) => opt(k, v, n.unit)).join('')}</select>`)}</div>` +
+      fld('IT-system', `<input class="in" data-k="system" value="${esc(n.system)}" placeholder="Fx Workzone, STADS">`) + fld('Beskrivelse', `<textarea class="in" rows="3" data-k="desc" placeholder="Hvad skal man vide?">${esc(n.desc)}</textarea>`));
+    h += det('raci', 'users', 'Ansvar', fld('Godkender', `<select class="in" data-raci="a"><option value="">Ingen</option>${p.lanes.map(l => opt(l.id, l.name, n.raci.a)).join('')}</select>`) +
+      `<div class="raci-cb"><span>Høres</span>${p.lanes.map(l => `<label><input type="checkbox" data-rc="c" value="${l.id}"${n.raci.c.includes(l.id)?' checked':''}>${esc(l.name)}</label>`).join('')}</div>
+      <div class="raci-cb"><span>Orienteres</span>${p.lanes.map(l => `<label><input type="checkbox" data-rc="i" value="${l.id}"${n.raci.i.includes(l.id)?' checked':''}>${esc(l.name)}</label>`).join('')}</div>`);
+  } else if(n.type !== 'note') h += det('det', 'doc', 'Beskrivelse', `<textarea class="in" rows="3" data-k="desc" placeholder="Hvad skal man vide?">${esc(n.desc)}</textarea>`);
+  h += `<div class="pp-foot"><button class="btn sm danger" data-del>${ic('trash')}Slet</button></div></div>`;
   return h;
 };
 const wireNode = (el, p, n) => {
-  $('[data-desel]', el).onclick = () => { E.sel = null; props(); draw(); };
+  $('[data-desel]', el).onclick = () => { App.hideTip(); E.sel = null; props(); draw(); };
   $$('[data-k]', el).forEach(i => { i.onfocus = () => App.snap(p);
-    const upd = () => { let v = i.value; if(i.dataset.k === 'dur') v = v === '' ? '' : Math.max(0, +v); n[i.dataset.k] = v; App.save(); draw(); if(['lane','kind'].includes(i.dataset.k)) bar(); };
+    const upd = () => { let v = i.value; if(i.dataset.k === 'dur') v = v === '' ? '' : Math.max(0, +v); n[i.dataset.k] = v; App.save(); draw(); };
     i.oninput = upd; if(i.tagName === 'SELECT') i.onchange = () => { App.snap(p); upd(); }; });
-  const ts = $('[data-type]', el); if(ts) ts.onchange = () => { App.snap(p); n.type = ts.value; n.kind = n.type === 'task' ? 'std' : 'none'; if(n.type === 'start') p.flows = p.flows.filter(f => f.to !== n.id || f.assoc); if(n.type === 'end') p.flows = p.flows.filter(f => f.from !== n.id || f.assoc); App.save(); refresh(true); };
+  $$('[data-type]', el).forEach(b => b.onclick = () => { if(b.dataset.type === n.type) return; App.hideTip(); App.snap(p); n.type = b.dataset.type; n.kind = n.type === 'task' ? 'std' : 'none'; if(n.type === 'start') p.flows = p.flows.filter(f => f.to !== n.id || f.assoc); if(n.type === 'end') p.flows = p.flows.filter(f => f.from !== n.id || f.assoc); App.save(); refresh(true); });
   $$('[data-raci]', el).forEach(s => s.onchange = () => { App.snap(p); n.raci.a = s.value; App.save(); });
   $$('[data-rc]', el).forEach(c => c.onchange = () => { App.snap(p); const arr = n.raci[c.dataset.rc]; if(c.checked){ if(!arr.includes(c.value)) arr.push(c.value); } else n.raci[c.dataset.rc] = arr.filter(x => x !== c.value); App.save(); });
   $$('[data-fl]', el).forEach(i => { i.onfocus = () => App.snap(p); i.oninput = () => { p.flows.find(f => f.id === i.dataset.fl).label = i.value; App.save(); draw(); }; });
-  $$('[data-add]', el).forEach(b => b.onclick = () => addAfter(b.dataset.add, n.id));
+  $$('[data-add]', el).forEach(b => b.onclick = () => { App.hideTip(); addAfter(b.dataset.add, n.id); });
   $('[data-del]', el).onclick = del;
 };
 const flowProps = (p, f) => {
   const a = node(f.from), b = node(f.to); const nm = x => esc(x.name || T[x.type].plain);
   return head(`<span class="pp-ic"><svg viewBox="0 0 40 30" class="pal-svg"><path d="M4 15h28" stroke="#2C2C2C" stroke-width="1.8" ${f.assoc ? 'stroke-dasharray="3 3"' : ''}/>${f.assoc ? '' : '<path d="M30 10l7 5-7 5z" fill="#2C2C2C"/>'}</svg></span>`, f.assoc ? 'Stiplet linje' : (App.S().terms ? 'Pil · Sekvensflow' : 'Pil'), f.assoc ? 'Viser, hvad et dokument eller en note hører til.' : 'Viser rækkefølgen: hvad der sker bagefter.') +
     `<div class="pp-b"><div class="flow-ft"><span>${nm(a)}</span>${ic('arrowr')}<span>${nm(b)}</span></div>
-    ${f.assoc ? '' : fld(a.type === 'xor' ? 'Svar (hvornår går man denne vej?)' : 'Tekst på pilen', `<input class="in" id="flabel" value="${esc(f.label)}" placeholder="${a.type === 'xor' ? 'Fx Ja' : 'Valgfrit'}">`)}
-    <div class="pp-foot">${f.assoc ? '' : `<button class="btn sm" data-rev>${ic('refresh')}Vend pilen</button>`}<button class="btn sm danger" data-del>${ic('trash')}Slet</button></div></div>`;
+    ${f.assoc ? '' : fld(a.type === 'xor' ? 'Svar' : 'Tekst på pilen', `<input class="in" id="flabel" value="${esc(f.label)}" placeholder="${a.type === 'xor' ? 'Fx Ja' : 'Valgfrit'}">`)}
+    <div class="pp-foot">${f.assoc ? '' : `<button class="btn sm" data-rev>${ic('refresh')}Vend</button>`}<button class="btn sm danger" data-del>${ic('trash')}Slet</button></div></div>`;
 };
 const wireFlow = (el, p, f) => {
-  $('[data-desel]', el).onclick = () => { E.sel = null; props(); draw(); };
+  $('[data-desel]', el).onclick = () => { App.hideTip(); E.sel = null; props(); draw(); };
   const i = $('#flabel', el); if(i){ i.onfocus = () => App.snap(p); i.oninput = () => { f.label = i.value; App.save(); draw(); }; i.onkeydown = e => { if(e.key === 'Enter'){ i.blur(); E.sel = null; props(); draw(); } }; }
   const r = $('[data-rev]', el); if(r) r.onclick = () => { const a = node(f.from), b = node(f.to); if(b.type === 'end' || a.type === 'start') return App.toast('Pilen kan ikke vendes her', 'info'); App.snap(p); [f.from, f.to] = [f.to, f.from]; App.save(); refresh(true); };
   $('[data-del]', el).onclick = del;

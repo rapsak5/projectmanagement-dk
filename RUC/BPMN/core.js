@@ -32,6 +32,10 @@ const I = {
   tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>', layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', table:'<rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M3 14h18M9 4v16"/>',
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>', file:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', lock:'<rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  monitor:'<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/>', mail:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
   image:'<rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="9" cy="10" r="2"/><path d="m21 17-6-6-9 9"/>', code:'<path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>'
 };
 const ic = App.ic = (n, cls) => `<svg class="ic${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${I[n]||''}</svg>`;
@@ -68,35 +72,30 @@ App.log = (p, txt) => { p.log = p.log || []; p.log.unshift({t:new Date().toISOSt
 App.addProc = (p, go) => { S.procs.unshift(p); S.cur = p.id; App.save(); if(go) App.go(go); };
 
 /* ---------------- skal ---------------- */
-const NAV = [
-  ['Processer', [['oversigt','Alle processer','grid'], ['guide','Byg med spørgsmål','bulb']]],
-  ['Den valgte proces', [['tegn','Tegnebræt','pen'], ['afspil','Afspil en sag','play'], ['tjek','Tjek processen','shield'], ['ord','Processen i ord','doc'], ['roller','Roller og ansvar','users'], ['versioner','Versioner og status','layers'], ['eksport','Del og eksportér','download']]],
-  ['Hjælp', [['hjaelp','Symbolguide','book'], ['velkommen','Sådan virker det','info']]]
-];
+const RAIL = [['oversigt','Processer','grid'], ['ny','Ny','plus'], ['hjaelp','Symboler','book'], ['velkommen','Om','info']];
+const TABS = App.TABS = [['tegn','Tegn','pen'], ['afspil','Afspil','play'], ['tjek','Tjek','shield'], ['ord','I ord','doc'], ['roller','Roller','users'], ['versioner','Versioner','layers'], ['eksport','Del','download']];
+App.tip = (text, title) => `<button type="button" class="tipb" data-tip="${esc(text)}"${title ? ` data-tip-t="${esc(title)}"` : ''} aria-label="Mere info">${ic('info')}</button>`;
 App.renderShell = () => {
-  const p = App.P(), cur = App.route().v;
-  let iss = null; if(p){ const c = App.check(p); iss = [c.filter(x => x.lvl === 'e').length, c.filter(x => x.lvl === 'w').length]; }
-  $('#side').innerHTML = NAV.map(([h, items]) => `<h6>${h}</h6><div class="nav">${items.map(([k,l,i]) => {
-    let badge = '';
-    if(k === 'tjek' && iss){ badge = iss[0] ? `<span class="cnt hot">${iss[0]}</span>` : iss[1] ? `<span class="cnt">${iss[1]}</span>` : `<span class="cnt ok">${ic('check')}</span>`; }
-    if(k === 'oversigt') badge = `<span class="cnt">${S.procs.length}</span>`;
-    const dis = !p && h === 'Den valgte proces';
-    return `<a href="#/${k}" class="${cur===k?'on':''}${dis?' dis':''}">${ic(i)}<span>${l}</span>${badge}</a>`; }).join('')}</div>`).join('') +
-    `<div class="side-foot">Prototype af Kasper Bergstrøm<br>til RUC Digital, december 2026.<br>Data gemmes kun i din browser.<br><a href="../prince/">Se også PRINCE2-prototypen</a></div>`;
-  $('#projsel').innerHTML = p ? `${ic('flow')}<span>${esc(p.name)}</span><small>v${esc(p.version||'0.1')}</small>${ic('chevd')}` : `${ic('flow')}<span>Ingen proces valgt</span>${ic('chevd')}`;
+  const p = App.P(), cur = App._v || App.route().v, inProc = TABS.some(t => t[0] === cur);
+  $('#side').innerHTML = `<div class="rail">${RAIL.map(([k,l,i]) => `<a href="${k === 'ny' ? '#/guide' : '#/' + k}" data-rail="${k}" class="${cur === k || (k === 'oversigt' && inProc) || (k === 'ny' && cur === 'guide') ? 'on' : ''}">${ic(i)}<span>${l}</span></a>`).join('')}</div>
+    <div class="rail-foot"><a class="tipb" href="../prince/" data-tip="Åbn PRINCE2-prototypen">${ic('link')}</a>${App.tip('Prototype af Kasper Bergstrøm til RUC Digital, december 2026. Alt gemmes kun i din egen browser.')}</div>`;
+  $('[data-rail=ny]').onclick = e => { e.preventDefault(); App.newProcDialog(); };
+  const tabs = $('#ptabs'); tabs.hidden = !(p && inProc);
+  if(p && inProc){
+    const c = App.check(p), e = c.filter(x => x.lvl === 'e').length, w = c.filter(x => x.lvl === 'w').length;
+    tabs.innerHTML = TABS.map(([k,l,i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span>${k === 'tjek' ? (e ? `<em class="bdg r">${e}</em>` : w ? `<em class="bdg a">${w}</em>` : `<em class="bdg g">${ic('check')}</em>`) : ''}</a>`).join('');
+  }
+  $('#projsel').innerHTML = p ? `${ic('flow')}<span>${esc(p.name)}</span>${ic('chevd')}` : `${ic('flow')}<span>Vælg proces</span>${ic('chevd')}`;
   $('#terms').innerHTML = `<span class="sw${S.terms?' on':''}"><i></i></span><span class="tl">BPMN-navne</span>`;
-  $('#terms').title = S.terms ? 'Skjul de officielle BPMN-navne' : 'Vis de officielle BPMN-navne ved siden af de almindelige';
-  $('#helpbtn').innerHTML = ic('book');
-  $('#burger').innerHTML = ic('menu');
+  $('#terms').dataset.tip = S.terms ? 'Skjul de officielle BPMN-navne' : 'Vis de officielle BPMN-navne ved siden af de almindelige';
   App.renderStatus();
 };
 App.renderStatus = () => {
   const p = App.P(); const t = S.saved ? new Date(S.saved) : null;
-  let c = null; if(p) c = App.check(p);
-  const e = c ? c.filter(x => x.lvl === 'e').length : 0;
-  $('#statusbar').innerHTML = `<span><span class="led"></span>Gemt lokalt${t ? ' kl. ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) : ''}</span>` +
-    (p ? `<span>Proces <b>${esc(p.name)}</b></span><span class="hide-m">Elementer <b>${p.nodes.length}</b> · Roller <b>${p.lanes.length}</b></span><span class="hide-m">Tjek <b>${e ? e + ' fejl' : 'ingen fejl'}</b></span><span class="hide-m">Status <b>${esc(p.status)}</b></span>` : '<span>Ingen proces valgt</span>') +
-    `<span class="sp hide-m">BPMN 2.0 · v0.9 prototype</span>`;
+  const e = p ? App.check(p).filter(x => x.lvl === 'e').length : 0;
+  $('#statusbar').innerHTML = `<span><span class="led"></span>Gemt${t ? ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) : ''}</span>` +
+    (p ? `<span><b>${esc(p.name)}</b></span><span class="hide-m">${esc(p.status)} · v${esc(p.version)}</span><span class="hide-m">${e ? e + ' fejl' : 'Ingen fejl'}</span>` : '') +
+    `<span class="sp hide-m">BPMN 2.0 · prototype</span>`;
 };
 
 /* ---------------- router ---------------- */
@@ -105,16 +104,16 @@ App.go = h => { if(location.hash === h) App.render(); else location.hash = h; };
 App.views = {}; App.titles = {};
 App.render = () => {
   const r = App.route(); let p = App.P();
-  document.body.classList.remove('nav-open');
+  App.hideTip();
   if(App.leave) { try { App.leave(); } catch(e){} App.leave = null; }
   const free = ['oversigt','guide','hjaelp','velkommen','del'];
   let v = App.views[r.v] ? r.v : 'oversigt';
   if(r.id && !free.includes(v) && S.procs.some(x => x.id === r.id) && S.cur !== r.id){ S.cur = r.id; App.save(true); p = App.P(); }
   if(!p && !free.includes(v)) v = 'oversigt';
-  App.renderShell();
+  App._v = v; App.renderShell();
   const page = $('#page'), main = $('#main');
-  main.classList.toggle('full', v === 'tegn');
-  page.className = 'page' + (v === 'tegn' ? ' full' : '');
+  main.classList.toggle('edfull', v === 'tegn');
+  page.className = 'page' + (v === 'tegn' ? ' edfull' : '');
   try { page.innerHTML = ''; App.views[v](page, r, p); }
   catch(e){ console.error(e); page.innerHTML = `<div class="banner">${ic('alert')}<div><b>Der opstod en fejl i visningen.</b><br><span class="small mono">${esc(e.message)}</span></div></div>`; }
   if(App._lastView !== v) main.scrollTop = 0;
@@ -122,12 +121,28 @@ App.render = () => {
   document.title = (App.titles[v] || 'Procesværktøj') + (p && !free.includes(v) ? ' · ' + p.name : '') + ' · BPMN';
 };
 
-App.header = o => {
-  const p = App.P();
-  return `<div class="ph"><div><div class="crumb">${o.crumb !== false && p ? esc(p.name) + ' ' + ic('chev') : ''}${o.chip ? `<span class="pchip">${o.chip}</span>` : ''}</div>
-    <h1>${o.title}</h1>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}</div><div class="acts">${o.acts || ''}</div></div>`;
+App.header = o => `<div class="ph">${o.icon ? `<span class="ph-ic">${ic(o.icon)}</span>` : ''}<h1>${o.title}</h1>${o.tip ? App.tip(o.tip) : ''}<div class="acts">${o.acts || ''}</div></div>`;
+
+/* ---------------- hover-info ---------------- */
+let tipEl = null, tipFor = null;
+App.hideTip = () => { if(tipEl) tipEl.remove(); tipEl = tipFor = null; };
+const showTip = el => {
+  App.hideTip(); if(!el.dataset.tip && !el.dataset.tipT) return;
+  tipFor = el; tipEl = document.createElement('div'); tipEl.className = 'tipbox';
+  tipEl.innerHTML = (el.dataset.tipT ? `<b>${esc(el.dataset.tipT)}</b>` : '') + esc(el.dataset.tip || '');
+  document.body.appendChild(tipEl);
+  const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, vw = innerWidth, vh = innerHeight;
+  let x = Math.max(8, Math.min(vw - w - 8, r.left + r.width/2 - w/2)), y = r.bottom + 8;
+  if(y + h > vh - 8) y = Math.max(8, r.top - h - 8);
+  tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
 };
-App.guideBox = html => `<div class="pguide">${ic('info')} ${html}</div>`;
+App.initTips = () => {
+  document.addEventListener('mouseover', e => { const t = e.target.closest && e.target.closest('[data-tip],[data-tip-t]'); if(t !== tipFor){ if(t) showTip(t); else App.hideTip(); } });
+  document.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('.tipb'); if(t) showTip(t); });
+  document.addEventListener('focusout', App.hideTip);
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.tipb'); if(t && t.tagName === 'BUTTON'){ e.preventDefault(); showTip(t); } });
+  document.addEventListener('scroll', App.hideTip, true);
+};
 
 /* ---------------- toast og modal ---------------- */
 App.toast = (msg, icon) => {
@@ -160,13 +175,13 @@ App.openProcs = () => {
       $('[data-new]', w).onclick = () => App.newProcDialog(); $('[data-all]', w).onclick = () => { App.closeModal(); App.go('#/oversigt'); }; }});
 };
 App.newProcDialog = () => {
-  App.modal({title:'Ny proces', icon:'plus', wide:true, nofocus:true, body:`
+  App.modal({title:'Ny proces', icon:'plus', wide:true, nofocus:true, foot:false, body:`
     <div class="ways">
-      <button class="way" data-w="guide">${ic('bulb')}<b>Byg med spørgsmål</b><span>Svar på, hvem der gør hvad. Systemet tegner diagrammet for dig. Bedst, hvis du aldrig har tegnet en proces.</span></button>
-      <button class="way" data-w="blank">${ic('pen')}<b>Tegn selv</b><span>Start med et tomt tegnebræt og træk symbolerne ind.</span></button>
+      <button class="way" data-w="guide" data-tip="Svar på hvem der gør hvad. Systemet tegner diagrammet. Bedst, hvis du aldrig har tegnet en proces.">${ic('bulb')}<b>Byg med spørgsmål</b><span>Systemet tegner for dig</span></button>
+      <button class="way" data-w="blank" data-tip="Start med et tomt tegnebræt og træk symbolerne ind.">${ic('pen')}<b>Tegn selv</b><span>Tomt tegnebræt</span></button>
     </div>
-    <h4 class="mt">Eller start fra en skabelon</h4>
-    <div class="tpls">${App.TEMPLATES.map(t => `<button class="tpl" data-t="${t.k}"><div class="tpl-img">${App.svg(App.fromTemplate(t.k), {fit:true, margin:6, idp:'t'+t.k})}</div><b>${esc(t.name)}</b><span>${esc(t.d)}</span></button>`).join('')}</div>`,
+    <h4 class="mt">${ic('copy')}Skabeloner</h4>
+    <div class="tpls">${App.TEMPLATES.map(t => `<button class="tpl" data-t="${t.k}" data-tip="${esc(t.d)}"><div class="tpl-img">${App.svg(App.fromTemplate(t.k), {fit:true, margin:6, idp:'t'+t.k})}</div><b>${esc(t.name)}</b></button>`).join('')}</div>`,
     mount: w => {
       $('[data-w=guide]', w).onclick = () => { App.closeModal(); App.startGuide(); };
       $('[data-w=blank]', w).onclick = () => { App.closeModal(); App.blankDialog(); };
@@ -175,7 +190,7 @@ App.newProcDialog = () => {
 };
 App.blankDialog = () => {
   App.modal({title:'Tegn selv', icon:'pen', body:`<label class="f">Hvad hedder processen?<input class="in" id="bn" placeholder="Fx Indkøb af software"></label>
-    <label class="f">Hvem er med? <span class="hint">Én rolle pr. linje. Hver rolle bliver en bane i diagrammet.</span><textarea class="in" id="br" rows="4" placeholder="Medarbejder&#10;Leder&#10;Økonomi"></textarea></label>`,
+    <label class="f">Hvem er med? <span class="hint">Én rolle pr. linje</span><textarea class="in" id="br" rows="4" placeholder="Medarbejder&#10;Leder&#10;Økonomi"></textarea></label>`,
     foot:`<span class="sp"></span><button class="btn" data-close>Fortryd</button><button class="btn pri" id="bok">${ic('arrowr')}Opret tegnebræt</button>`,
     mount: w => $('#bok', w).onclick = () => {
       const p = App.newProc({name:$('#bn', w).value.trim() || 'Ny proces'});
@@ -191,9 +206,8 @@ App.start = () => {
   if(S.cur && !App.P()) S.cur = S.procs[0] ? S.procs[0].id : null;
   window.addEventListener('hashchange', App.render);
   $('#projsel').onclick = App.openProcs;
-  $('#terms').onclick = () => { S.terms = !S.terms; App.save(true); App.toast(S.terms ? 'Viser nu de officielle BPMN-navne' : 'Viser kun almindelige navne', 'tag'); App.render(); };
-  $('#helpbtn').onclick = () => App.go('#/hjaelp');
-  $('#burger').onclick = () => document.body.classList.toggle('nav-open');
+  $('#terms').onclick = () => { S.terms = !S.terms; App.save(true); App.hideTip(); App.toast(S.terms ? 'Viser nu de officielle BPMN-navne' : 'Viser kun almindelige navne', 'tag'); App.render(); };
+  App.initTips();
   document.addEventListener('keydown', e => { if(e.key === 'Escape') App.closeModal(); });
   if(!location.hash) location.replace('#/' + (S.seen ? 'oversigt' : 'velkommen'));
   App._booted = true;

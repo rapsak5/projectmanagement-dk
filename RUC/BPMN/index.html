@@ -18,7 +18,6 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <button class="burger" id="burger" aria-label="Menu"></button>
     <a class="logo" href="#/oversigt" aria-label="Til alle processer">
       <span class="logo-mark">BP</span>
       <span class="logo-txt"><b>Procesværktøj</b><span>BPMN · prototype</span></span>
@@ -26,11 +25,11 @@
     <button class="projsel" id="projsel" title="Vælg proces"></button>
     <div class="top-right">
       <button class="terms" id="terms"></button>
-      <button class="iconbtn" id="helpbtn" aria-label="Symbolguide"></button>
       <div class="me" title="Kasper Bergstrøm">KB</div>
     </div>
   </header>
   <nav class="side" id="side"></nav>
+  <div class="ptabs" id="ptabs" hidden></div>
   <main class="main" id="main"><div class="page" id="page"></div></main>
   <footer class="statusbar" id="statusbar"></footer>
 </div>
@@ -38,6 +37,7 @@
 <script src="model.js"></script>
 <script src="editor.js"></script>
 <script src="views.js"></script>
+<script src="bot.js"></script>
 <script>App.start();</script>
 </body>
 </html>
