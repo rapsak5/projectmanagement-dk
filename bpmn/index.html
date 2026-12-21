@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Procesværktøj med BPMN: prøv systemet | projectmanagement.dk</title>
+<meta name="description" content="Prøv et BPMN-procesværktøj, som folk uden kendskab til BPMN kan bruge: guide, tegnebræt, afspilning, tjek, processen i ord, RACI og BPMN 2.0-eksport. Kører i browseren.">
+<meta name="robots" content="index, follow">
+<meta name="author" content="Kasper Bergstrøm">
+<meta name="theme-color" content="#13213A">
+<link rel="canonical" href="https://projectmanagement.dk/bpmn/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="bpmn.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="logo" href="#/oversigt" aria-label="Til alle processer">
+      <span class="logo-mark">BP</span>
+      <span class="logo-txt"><b>Procesværktøj</b><span>BPMN · værktøj</span></span>
+    </a>
+    <button class="projsel" id="projsel" title="Vælg proces"></button>
+    <div class="top-right">
+      <button class="terms" id="terms"></button>
+      <div class="me" title="Kasper Bergstrøm">KB</div>
+    </div>
+  </header>
+  <nav class="side" id="side"></nav>
+  <div class="ptabs" id="ptabs" hidden></div>
+  <main class="main" id="main"><div class="page" id="page"></div></main>
+  <footer class="statusbar" id="statusbar"></footer>
+</div>
+<script src="core.js"></script>
+<script src="model.js"></script>
+<script src="editor.js"></script>
+<script src="views.js"></script>
+<script src="bot.js"></script>
+<script>App.start();</script>
+</body>
+</html>
